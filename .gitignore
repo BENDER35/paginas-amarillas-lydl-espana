@@ -7,3 +7,7 @@ dotnet/publish/
 *.class
 *.zip
 dist/
+
+sos_out/
+__pycache__/
+*.class
