@@ -50,6 +50,10 @@ else
   echo "AVISO: dotnet no encontrado; el ZIP no incluye el ejecutable de Windows (compila con dotnet/build-windows.bat)."
 fi
 
+# Limpieza: la publicación .NET deja bin/ y obj/ en el proyecto (artefactos
+# intermedios); no se incluyen en el ZIP, solo el resultado en dotnet/publish.
+find "$STAGE/$NOMBRE/dotnet" -type d \( -name bin -o -name obj \) -prune -exec rm -rf {} + 2>/dev/null || true
+
 mkdir -p "$DEST"
 ( cd "$STAGE" && zip -qr "$OLDPWD/$DEST/$NOMBRE.zip" "$NOMBRE" )
 echo "ZIP creado: $DEST/$NOMBRE.zip"
