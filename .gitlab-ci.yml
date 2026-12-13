@@ -1,0 +1,38 @@
+# Páginas Amarillas de los Lidl de España — CI + espejo GitLab -> GitHub
+stages: [test, mirror]
+
+variables:
+  GIT_DEPTH: "0"
+
+test-java:
+  stage: test
+  image: eclipse-temurin:21-jdk
+  script:
+    - javac -encoding UTF-8 -d java/build java/PaginasAmarillasLydlEspana.java java/DatosEmergencia.java
+    - PAGINAS_LYDL_ESPANA_JSON=$CI_PROJECT_DIR/datos/datos.json java -cp java/build PaginasAmarillasLydlEspana --probar
+    - PAGINAS_LYDL_ESPANA_JSON=$CI_PROJECT_DIR/datos/datos.json java -cp java/build PaginasAmarillasLydlEspana --buscar asturias
+
+test-dotnet:
+  stage: test
+  image: mcr.microsoft.com/dotnet/sdk:10.0
+  script:
+    - dotnet build dotnet/PaginasAmarillasLydlEspana/PaginasAmarillasLydlEspana.csproj --nologo -v q
+    - PAGINAS_LYDL_ESPANA_JSON=$CI_PROJECT_DIR/datos/datos.json dotnet run --project dotnet/PaginasAmarillasLydlEspana/PaginasAmarillasLydlEspana.csproj --no-build -- --probar
+
+# Espejo automático GitLab -> GitHub. Requiere la variable de CI
+# GITHUB_TOKEN (PAT clásico con scope «repo»). Si falta, se omite sin fallar.
+mirror-a-github:
+  stage: mirror
+  image: alpine/git:latest
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main" || $CI_COMMIT_TAG'
+  script:
+    - |
+      if [ -z "$GITHUB_TOKEN" ]; then
+        echo "Falta la variable GITHUB_TOKEN: se omite el espejo GitLab -> GitHub (no es un fallo del programa)."
+        exit 0
+      fi
+    - git remote remove github 2>/dev/null || true
+    - git remote add github "https://x-access-token:${GITHUB_TOKEN}@github.com/BENDER35/paginas-amarillas-lydl-espana.git"
+    - git push github --mirror
+    - echo "Espejo GitLab -> GitHub completado."

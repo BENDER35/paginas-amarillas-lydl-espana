@@ -1,0 +1,165 @@
+# 📒 Páginas Amarillas de los Lidl de España
+
+> 🇪🇸 **Español** · 🇬🇧 [English](README.en.md) · 🇪🇺 [Euskara](README.eu.md) · 🌍 [Bable / Asturianu](README.ast.md)
+>
+> Guía didáctica paso a paso: [docs/GUIA_DIDACTICA_ES.md](docs/GUIA_DIDACTICA_ES.md)
+> (también en [inglés](docs/GUIA_DIDACTICA_EN.md), [euskera](docs/GUIA_DIDACTICA_EU.md) y [bable](docs/GUIA_DIDACTICA_AST.md)).
+
+Programa para **buscar los datos de contacto y las personas de
+referencia de los Lidl de España** (745 tiendas con dirección y horario
+oficiales, más los servicios centrales), sin conexión a internet.
+
+> Nombre solicitado: «paginas amarillas de los lydl de españa»
+> (la marca es **Lidl**; el repositorio conserva la grafía *lydl*).
+
+![Licencia MIT](https://img.shields.io/badge/licencia-MIT-green)
+![Java](https://img.shields.io/badge/Java-17%2B-orange)
+![.NET](https://img.shields.io/badge/.NET-8%2B-blueviolet)
+
+## ✨ Qué incluye
+
+- **Versión Linux en Java** (`java/`) — sin dependencias externas, solo JDK.
+- **Versión Windows en .NET 8** (`dotnet/`) — código .NET multiplataforma;
+  se publica un `.exe` para Windows x64 en cada release.
+- **750 contactos** en `datos/datos.json`, generados desde la web oficial
+  [lidl.es/s/es-ES/tiendas](https://www.lidl.es/s/es-ES/tiendas/) y el
+  [aviso legal oficial](https://www.lidl.es/c/aviso-legal/s10075786) el
+  13-12-2026: **745 tiendas** (con dirección postal y horario semanal
+  oficial) y 5 servicios centrales (atención al cliente, sede central
+  en Montcada i Reixac, buscador oficial, sala de prensa y empleo).
+- Teléfono central de atención al cliente: **900 958 311** (gratuito,
+  según el aviso legal oficial) y correo
+  `atencion.cliente@lidl.es`.
+- Búsqueda que **ignora mayúsculas y acentos** (`gijon` encuentra Gijón)
+  y filtros por comunidad autónoma (`--area`), localidad
+  (`--provincia`/`--grupo`) y cargo (`--cargo`).
+- Salida en texto o en **JSON** (`--json`), modo interactivo y autoprueba (`--probar`).
+- Guía didáctica en 🇪🇸 español, 🇬🇧 inglés, 🇪🇺 euskera y 🌍 bable/asturianu
+  (carpeta `docs/`).
+
+> ℹ️ **Nota de honestidad de datos:** Lidl centraliza la atención al
+> cliente en el **900 958 311** y **no publica teléfono directo de cada
+> tienda ni datos personales de encargados/as de tienda**. Por eso no
+> se inventa ninguno: las fichas de tienda llevan dirección, horario y
+> web oficial, y las «personas de referencia» son esos contactos
+> oficiales verificables (tiendas y servicios centrales). Si conoces a
+> una persona de referencia de una tienda concreta, puedes añadirla tú
+> mismo en `datos/datos.json` (ver la guía didáctica). Ante cualquier
+> duda, prevalece siempre la [web oficial](https://www.lidl.es/s/es-ES/tiendas/).
+
+## 🚀 Uso rápido
+
+### 🐧 Linux (Java)
+
+Requisitos: JDK 17 o superior.
+
+```bash
+cd java
+bash build-linux.sh
+./paginas-amarillas-lydl-espana --listar
+./paginas-amarillas-lydl-espana --buscar asturias
+./paginas-amarillas-lydl-espana --buscar gijon        # sin acentos vale
+./paginas-amarillas-lydl-espana --area madrid
+./paginas-amarillas-lydl-espana --provincia oviedo    # por localidad
+./paginas-amarillas-lydl-espana --cargo "atencion al cliente"
+./paginas-amarillas-lydl-espana --probar              # autoprueba
+./paginas-amarillas-lydl-espana                       # modo interactivo
+```
+
+Manual, sin el script:
+
+```bash
+javac -encoding UTF-8 -d build PaginasAmarillasLydlEspana.java DatosEmergencia.java
+java -cp build PaginasAmarillasLydlEspana --buscar gijon
+```
+
+### 🪟 Windows (.NET 8)
+
+Requisitos: [.NET SDK 8+](https://dotnet.microsoft.com/download/dotnet/8.0)
+para compilar (para ejecutar basta el runtime de .NET 8 o superior;
+el proyecto incluye `RollForward` para funcionar también con runtimes
+posteriores). En la release descargable ya viene el `.exe` compilado.
+
+Doble clic en `dotnet\build-windows.bat`, o en una terminal:
+
+```bat
+dotnet publish dotnet\PaginasAmarillasLydlEspana\PaginasAmarillasLydlEspana.csproj -c Release -o publish
+publish\PaginasAmarillasLydlEspana.exe --buscar asturias
+publish\PaginasAmarillasLydlEspana.exe --area madrid
+publish\PaginasAmarillasLydlEspana.exe --probar
+```
+
+Ambas versiones aceptan también: `--id <identificador>`, `--help`,
+búsqueda libre (`programa asturias`) y `--json`
+(`--buscar asturias --json` devuelve JSON válido).
+
+En modo interactivo se escribe: `buscar <texto>`, `listar`, `area <texto>`,
+`provincia <texto>`, `grupo <texto>`, `cargo <texto>`, `ayuda`, `salir`.
+
+## 📝 Editar los datos
+
+Todo está en [`datos/datos.json`](datos/datos.json): cada contacto es un
+objeto con `id`, `nombre`, `tipo`, `cargo`, `area` (comunidad autónoma o
+servicio), `grupo` (localidad), `telefono`, `email`, `direccion`, `web`,
+`horario`, `notas` y `palabrasClave` (palabras extra para encontrarlo al
+buscar). Si editas el archivo, los programas lo usan directamente; para
+actualizar además la copia incrustada de emergencia:
+
+```bash
+python3 tools/generar_datos_emergencia.py
+```
+
+Para **regenerar el directorio completo** desde la web oficial
+(necesita internet; descarga las fichas de las 745 tiendas):
+
+```bash
+python3 tools/generar_datos_lidl.py
+python3 tools/generar_datos_emergencia.py
+```
+
+También puedes indicar otra ruta de datos con la variable de entorno
+`PAGINAS_LYDL_ESPANA_JSON`. Sin archivo de datos, ambos programas
+funcionan con la copia incrustada (los 750 contactos).
+
+## ✅ Pruebas
+
+```bash
+bash scripts/probar.sh
+```
+
+Compila y prueba ambas versiones: tiendas de Asturias, búsqueda sin
+acentos («gijon», «alcorcon»), sede central de Montcada i Reixac,
+filtros por área y localidad, las 745 tiendas («tienda»), salida JSON
+válida, búsqueda sin resultados y teléfono central 900 958 311.
+Resultado en la v1.0.0: **todas superadas en Java y en .NET**
+(ver `RESULTADO_PRUEBAS.md`).
+
+## 🔀 Repositorio y espejo (GitHub ⇄ GitLab)
+
+- GitHub (principal): <https://github.com/BENDER35/paginas-amarillas-lydl-espana>
+- GitLab (espejo): <https://gitlab.com/BENDER_5000/paginas-amarillas-lydl-espana>
+
+El espejo bidireccional automático se compone de tres piezas:
+un *workflow* de GitHub Actions (GitHub → GitLab en cada push), un job
+programado cada 15 minutos (GitLab → GitHub, solo *fast-forward*) y el
+job `mirror-a-github` de `.gitlab-ci.yml` (con la variable `GITHUB_TOKEN`).
+Si falta algún secreto, el espejo se omite sin romper el resto.
+Como plan B manual existe `scripts/mirror_sync.sh`. Detalle y pruebas
+de verificación en `VERIFICACION_MIRROR.md`.
+
+## 📦 Release
+
+```bash
+bash scripts/crear-release-zip.sh v1.0.0
+```
+
+Crea `dist/paginas-amarillas-lydl-espana-v1.0.0.zip` con las fuentes,
+los datos, la documentación, el `.jar` de Java listo para usar y el
+ejecutable de Windows (`dotnet/publish/PaginasAmarillasLydlEspana.exe`,
+Windows x64, requiere el runtime de .NET 8 o superior).
+
+## 📄 Licencia
+
+MIT — ver [LICENSE](LICENSE). Proyecto independiente y didáctico, sin
+afiliación con Lidl; las marcas citadas pertenecen a sus propietarios
+y los datos de contacto proceden de fuentes públicas oficiales.

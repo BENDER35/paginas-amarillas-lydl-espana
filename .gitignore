@@ -1,0 +1,9 @@
+# Artefactos de compilación (no se versionan)
+java/build/
+java/paginas-amarillas-lydl-espana
+dotnet/**/bin/
+dotnet/**/obj/
+dotnet/publish/
+*.class
+*.zip
+dist/

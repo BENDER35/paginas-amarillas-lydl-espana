@@ -1,0 +1,57 @@
+name: Espejo GitLab -> GitHub (programado)
+
+# Complemento del espejo por CI de GitLab (.gitlab-ci.yml): si GitLab tiene
+# commits que GitHub no tiene (p. ej. porque la cuota de minutos de GitLab
+# CI está agotada), este job programado los refleja en GitHub. Solo empuja
+# referencias en las que GitLab está por delante (fast-forward); si una rama
+# diverge, NO toca nada (se resuelve con scripts/mirror_sync.sh en local).
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  espejo:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Comprobar secreto del espejo
+        id: secreto
+        run: |
+          if [ -z "${{ secrets.GITLAB_MIRROR_TOKEN }}" ]; then
+            echo "Falta GITLAB_MIRROR_TOKEN: se omite el espejo."
+            echo "buscado=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "buscado=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Reflejar GitLab -> GitHub (solo fast-forward)
+        if: steps.secreto.outputs.buscado == 'true'
+        env:
+          GITLAB_TOKEN: ${{ secrets.GITLAB_MIRROR_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -u
+          git clone --mirror "https://oauth2:${GITLAB_TOKEN}@gitlab.com/BENDER_5000/paginas-amarillas-lydl-espana.git" gl.git
+          git clone --mirror "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git" gh.git
+          cd gl.git
+          git remote add github "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git"
+          git fetch github "+refs/heads/*:refs/remotes/github/*" "+refs/tags/*:refs/remotes/github-tags/*" || true
+          cambios=0
+          for ref in $(git for-each-ref --format='%(refname)' refs/heads refs/tags); do
+            gl=$(git rev-parse "$ref")
+            gh=""
+            case "$ref" in
+              refs/heads/*) gh=$(git rev-parse "refs/remotes/github/${ref#refs/heads/}" 2>/dev/null || true) ;;
+              refs/tags/*)  gh=$(git rev-parse "refs/remotes/github-tags/${ref#refs/tags/}" 2>/dev/null || true) ;;
+            esac
+            if [ -z "$gh" ]; then
+              echo "Nueva en GitLab, se refleja: $ref -> $gl"; git push github "$ref:$ref"; cambios=1
+            elif [ "$gh" != "$gl" ] && git merge-base --is-ancestor "$gh" "$gl"; then
+              echo "GitLab por delante en $ref: se refleja ($gh -> $gl)"; git push github "$ref:$ref"; cambios=1
+            elif [ "$gh" != "$gl" ]; then
+              echo "AVISO: $ref diverge o GitHub va por delante; no se toca (usa scripts/mirror_sync.sh)."
+            fi
+          done
+          echo "Espejo programado GitLab -> GitHub terminado (cambios=$cambios)."

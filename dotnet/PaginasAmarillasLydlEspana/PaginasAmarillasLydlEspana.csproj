@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>PaginasAmarillasLydlEspana</RootNamespace>
+    <AssemblyName>PaginasAmarillasLydlEspana</AssemblyName>
+    <!-- Permite ejecutar esta app .NET 8 también con un runtime superior
+         (p. ej. .NET 10): basta tener instalado .NET 8 o una versión posterior. -->
+    <RollForward>LatestMajor</RollForward>
+    <!--
+      Páginas Amarillas de los Lidl de España — versión Windows (.NET 8).
+      Sin paquetes externos: solo la biblioteca estándar (System.Text.Json).
+    -->
+  </PropertyGroup>
+
+</Project>

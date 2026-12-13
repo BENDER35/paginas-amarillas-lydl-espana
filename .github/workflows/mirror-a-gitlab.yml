@@ -1,0 +1,32 @@
+name: Mirror GitHub -> GitLab
+
+# Cada push a GitHub se refleja en GitLab con `git push --mirror`.
+# Empujar referencias NO crea commits nuevos, así que el espejo contrario
+# (GitLab -> GitHub) ve el mismo SHA y termina sin bucles infinitos.
+on:
+  push:
+  delete:
+
+permissions:
+  contents: read
+
+jobs:
+  mirror:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Comprobar secreto del espejo
+        id: secreto
+        run: |
+          if [ -z "${{ secrets.GITLAB_MIRROR_TOKEN }}" ]; then
+            echo "Falta el secreto GITLAB_MIRROR_TOKEN: se omite el espejo (no es un fallo del programa)."
+            echo "buscado=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "buscado=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Reflejar en GitLab
+        if: steps.secreto.outputs.buscado == 'true'
+        run: |
+          git clone --mirror "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" repo.git
+          cd repo.git
+          git push --mirror "https://oauth2:${{ secrets.GITLAB_MIRROR_TOKEN }}@gitlab.com/BENDER_5000/paginas-amarillas-lydl-espana.git"
+          echo "Espejo GitHub -> GitLab completado."
